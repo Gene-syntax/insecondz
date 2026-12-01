@@ -1,6 +1,6 @@
 /* =====================================================================
    INSECONDZ pages: router, reusable product components, catalog filters and every page.
-   Routes:  #/  #/sneakers  #/kids  #/samsung  #/electronics[/path]  #/product/ID  #/search  #/info/slug
+   Routes:  #/  #/sneakers  #/kids  #/samsung  #/about  #/electronics[/path]  #/product/ID  #/search  #/info/slug
    ===================================================================== */
 
 const FAMILY_LABEL = { S: 'Galaxy S', Z: 'Galaxy Z', A: 'Galaxy A', Tab: 'Galaxy Tab', Watch: 'Galaxy Watch', Buds: 'Galaxy Buds' };
@@ -402,9 +402,9 @@ const boldColour = (s) => s.colors.find((c) => !['#f4f4f2', '#1c1c1e', '#d8c7a3'
   || s.colors.find((c) => !['#cfcfcf', '#f2f2f2', '#e0e0e0', '#ffffff'].includes(c.accent)) || s.colors[0];
 const firstOf = (list, tag) => list.find((p) => p.tags.includes(tag)) || list[0];
 
-function categoryCard({ title, text, href, art, key }) {
+function categoryCard({ title, text, href, art, key, image, alt }) {
   return h('a', { class: 'cat-card glass', href },
-    h('div', { class: 'cat-media' }, siteImage(SITE_IMAGES[key], title, art)),
+    h('div', { class: 'cat-media' }, siteImage(image || SITE_IMAGES[key], alt || title, art)),
     h('div', { class: 'cat-body' }, h('h3', { text: title }), h('p', { text }), h('span', { class: 'text-link' }, 'Shop', h('span', { html: ICONS.arrow }))));
 }
 function trustSection() {
@@ -421,9 +421,9 @@ function trustSection() {
    Pages
    ===================================================================== */
 /* The floating-sneaker hero from the first version of the site, with your 3D logo behind the shoe */
-function floatingHero({ eyebrow, title, text, actions }) {
+function floatingHero({ eyebrow, title, text, actions, imageKey = 'heroHome', shoeAlt = 'Featured sneaker' }) {
   const backdrop = HERO_BACKDROP === 'logo' ? logo3d() : h('div', { class: 'bigword', 'aria-hidden': 'true', text: HERO_BACKDROP });
-  const shoe = SITE_IMAGES.heroHome ? siteImage(SITE_IMAGES.heroHome, 'Featured sneaker', heroShoe()) : heroShoe();
+  const shoe = SITE_IMAGES[imageKey] ? siteImage(SITE_IMAGES[imageKey], shoeAlt, heroShoe()) : heroShoe();
   const stage = h('div', { class: 'stage' }, backdrop, h('div', { class: 'float-wrap' }, shoe));
   enableTilt(stage);
   return h('section', { class: 'hero-band hero-floating hero-dark', 'aria-label': title },
@@ -472,13 +472,14 @@ function homePage(main) {
     ? OFFERS.map((o) => h('a', { class: 'offer-card glass', href: o.href || '#/' }, h('h3', { text: o.title }), h('p', { text: o.text }), h('span', { class: 'text-link', text: o.cta || 'Shop now' })))
     : h('div', { class: 'offer-card glass' }, h('h3', { text: 'Be first to hear about new stock and offers' }), h('p', { text: 'Message us on WhatsApp and we will tell you when something you want arrives.' }), waAnchor('Chat on WhatsApp', 'btn-primary', 'Hi ' + STORE_NAME + ', please tell me about new stock and offers.')))));
   main.append(trustSection());
+  main.append(aboutSection(true));
   return '';
 }
 
 function sneakersPage(main) {
   const items = SNEAKERS;
   main.append(floatingHero({
-    eyebrow: 'Sneakers', title: 'Step Into Your Next Era',
+    eyebrow: 'Sneakers', title: 'Step Into Your Next Era', imageKey: 'heroSneakers', shoeAlt: 'Marbled cream Nike Shox sneaker pair',
     text: 'Lifestyle, running, basketball and skate, from Nike, Adidas, New Balance, Puma, Converse, Vans, ASICS and more.',
     actions: [scrollBtn('Shop Sneakers', 'sneaker-catalog')]
   }));
@@ -530,7 +531,8 @@ function brandPage(main, cfg) {
   main.append(heroBand({
     cls: 'hero-dark ' + cfg.hero.cls, eyebrow: cfg.hero.eyebrow, title: cfg.hero.title, text: cfg.hero.text,
     actions: [scrollBtn(cfg.hero.cta, cfg.id), scrollBtn('Software & features', cfg.key + '-software', 'btn-outline')],
-    media: siteImage(SITE_IMAGES[cfg.hero.imageKey], cfg.hero.alt, h('div', { class: 'hero-art' }, h('div', { class: 'bigword', 'aria-hidden': 'true', text: cfg.hero.word }), deviceArt(hp, hv, hc)))
+    media: h('div', { class: 'hero-art' }, h('div', { class: 'bigword', 'aria-hidden': 'true', text: cfg.hero.word }),
+      siteImage(SITE_IMAGES[cfg.hero.imageKey], cfg.hero.alt, deviceArt(hp, hv, hc)))
   }));
   main.append(h('p', { class: 'wrap disclaimer top-disclaimer', text: cfg.disclaimer }));
 
@@ -574,7 +576,7 @@ const SAMSUNG_CFG = {
 const APPLE_CFG = {
   key: 'apple', id: 'apple-catalog', brand: 'Apple', title: 'Apple',
   match: (p) => p.brand === 'Apple' || (p.fits && p.fits.includes('Apple')),
-  hero: { eyebrow: 'Apple', title: 'Discover iPhone & iPad', text: 'New and pre-owned iPhone and iPad, with every colour and storage option listed.', word: 'APPLE', cls: 'hero-apple', cta: 'Shop Apple', imageKey: 'heroApple', alt: 'iPhone',
+  hero: { eyebrow: 'Apple', title: 'Discover iPhone & iPad', text: 'New and pre-owned iPhone and iPad, with every colour and storage option listed.', word: 'APPLE', cls: 'hero-apple', cta: 'Shop Apple', imageKey: 'heroApple', alt: 'iPhone 18 Pro Max in Glacial, shown from front and back',
     pick: () => { const d = byId(109); return [d, d.variants[2], d.variants[2].colors[1]]; } },
   disclaimer: 'INSECONDZ is an independent retailer and is not an official Apple store. Apple, iPhone and iPad are trademarks of Apple Inc.',
   collections: ['iPhone', 'iPad Pro', 'iPad Air', 'iPad mini', 'iPad'],
@@ -642,6 +644,182 @@ function infoPage(main, r) {
   return names[slug];
 }
 
+function aboutSection(isHome = false) {
+  const mark = h('div', { class: 'logo-stage about-logo', 'data-tilt': '' }, logo3d());
+  enableTilt(mark);
+  return h('section', { class: 'wrap section about-page', 'aria-labelledby': 'about-title' },
+    h('div', { class: 'glass about-panel' }, mark,
+      h('div', { class: 'about-copy' },
+        h('p', { class: 'eyebrow', text: 'About InSecondz' }),
+        h(isHome ? 'h2' : 'h1', { id: 'about-title', class: 'display', text: 'Independent retail, across South Africa.' }),
+        h('p', { class: 'hero-text', text: 'InSecondz is an independent retailer offering sneakers, Apple and Samsung devices, and accessories, with delivery across South Africa.' }))));
+}
+
+function aboutPage(main) {
+  main.append(aboutSection(), aboutStorySection(), aboutOfferSection(), aboutBenefitsSection(), aboutOrderingSection(), aboutFaqSection(), aboutContactSection());
+  return 'About InSecondz';
+}
+
+function aboutStorySection() {
+  const sneaker = SNEAKERS[1];
+  return section('about-story-title', 'Our Story. Our Vision.', { class: 'about-story-section', eyebrow: 'The InSecondz perspective' },
+    h('div', { class: 'about-story-grid' },
+      h('div', { class: 'about-story-copy' },
+        h('p', { text: 'InSecondz was created with a simple vision: to bring sneakers, technology and everyday essentials together in one convenient shopping destination.' }),
+        h('p', { text: 'We believe shopping for the products you love should be simple, accessible and enjoyable. From sneakers to the latest technology and accessories, we aim to connect customers with products that complement their lifestyle.' }),
+        h('p', { text: 'Our ambition is to grow into a trusted independent retail destination serving customers across South Africa.' })),
+      h('div', { class: 'about-story-visual glass' },
+        h('span', { class: 'about-story-word', 'aria-hidden': 'true', text: 'STYLE & TECH' }),
+        h('div', { class: 'about-story-sneaker' }, shoeArt(sneaker, boldColour(sneaker))),
+        h('img', { class: 'about-story-phone', src: 'images/iphone-glacial.png', alt: 'iPhone 18 Pro Max in Glacial, shown from front and back', loading: 'lazy', decoding: 'async' }))));
+}
+
+function aboutOfferSection() {
+  const sneaker = SNEAKERS[1];
+  const apple = byId(109);
+  const samsung = byId(301);
+  const accessoryArt = h('div', { class: 'device-art about-accessory-art', role: 'img', 'aria-label': 'Charger and USB-C cable illustration', html: '<svg viewBox="0 0 300 260" aria-hidden="true"><rect x="84" y="42" width="132" height="112" rx="28" fill="var(--glass-bg-strong)" stroke="var(--brand-teal)" stroke-width="6"/><path d="M122 42V20M178 42V20" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M150 154v28c0 26 20 46 46 46h24" fill="none" stroke="var(--brand-coral)" stroke-width="8" stroke-linecap="round"/><rect x="214" y="214" width="54" height="24" rx="8" fill="var(--brand-coral)"/><path d="M228 222h26" stroke="var(--surface-deeper)" stroke-width="4" stroke-linecap="round"/></svg>' });
+  return section('about-offer-title', 'What We Offer', { class: 'about-offer-section', eyebrow: 'Explore InSecondz' },
+    h('div', { class: 'about-offer-grid' },
+      categoryCard({ title: 'Sneakers', text: 'Everyday, lifestyle and performance footwear.', href: '#/sneakers', art: shoeArt(sneaker, boldColour(sneaker)) }),
+      categoryCard({ title: 'Apple', text: 'iPhone and iPad selections, including new and pre-owned options.', href: '#/apple', image: 'images/iphone-glacial.png', alt: 'iPhone 18 Pro Max in Glacial, shown from front and back', art: deviceArt(apple, apple.variants[0], apple.variants[0].colors[0]) }),
+      categoryCard({ title: 'Samsung', text: 'Galaxy phones, tablets and wearables.', href: '#/samsung', art: deviceArt(samsung, samsung.variants[2], samsung.variants[2].colors[1]) }),
+      categoryCard({ title: 'Accessories', text: 'Chargers, cables and screen protection for your devices.', href: '#/accessories', art: accessoryArt })));
+}
+
+function aboutBenefitsSection() {
+  const benefits = [
+    ['Convenient Shopping', 'Browse the listed products online and submit an order through the site.', '<path d="M3 4h2l2.2 11.2a2 2 0 002 1.6h8.7a2 2 0 001.9-1.5L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>'],
+    ['Nationwide Reach', 'Delivery is listed across South Africa; address coverage, fees and timing are confirmed before payment.', '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/>'],
+    ['Customer Support', 'Use the site’s WhatsApp contact link for product and order questions. Response hours are not published.', '<path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.6 8.6 0 0 1-4-.9L3 21l1.9-5.2a8.5 8.5 0 1 1 16.1-4.3z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>'],
+    ['Checkout & Payments', 'PayFast hosted card or instant-EFT payment requires merchant credentials, which are not configured in this project. Confirm payment instructions before ordering.', '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>']
+  ];
+  return section('about-benefits-title', 'Why Shop With InSecondz?', { class: 'about-benefits-section', eyebrow: 'The InSecondz experience' },
+    h('div', { class: 'about-benefit-grid' }, benefits.map(([title, text, icon]) =>
+      h('article', { class: 'about-benefit glass' },
+        h('span', { class: 'about-feature-icon', html: svgIcon(icon) }),
+        h('h3', { text: title }),
+        h('p', { text })))));
+}
+
+function aboutOrderingSection() {
+  const steps = [
+    ['Explore', 'Browse the available sneakers, devices and accessories.'],
+    ['Choose', 'Select your preferred product and the options listed for it.'],
+    ['Checkout', 'Enter your contact and delivery details, then choose an available payment route.'],
+    ['Delivery', 'Coverage, delivery fees and timing are confirmed according to the order arrangements.']
+  ];
+  return section('about-order-title', 'How Ordering Works', { class: 'about-order-section', eyebrow: 'Four simple steps' },
+    h('div', { class: 'about-step-grid' }, steps.map(([title, text], index) =>
+      h('article', { class: 'about-step glass' },
+        h('span', { class: 'about-step-number', text: String(index + 1).padStart(2, '0') }),
+        h('h3', { text: title }),
+        h('p', { text })))));
+}
+
+function aboutFaqSection() {
+  const faqs = [
+    ['Are your products authentic?', 'The site does not publish an authenticity or sourcing policy yet. Please contact support for product-specific information before ordering.'],
+    ['Do you deliver across South Africa?', 'The site lists delivery across South Africa. Coverage depends on the delivery address, and fees and timing are confirmed before payment.'],
+    ['What payment methods do you accept?', 'The site lists card or instant EFT through PayFast, bank transfer, or WhatsApp orders. PayFast credentials and the EFT bank details in this project are placeholders, so confirm the active payment method before paying.'],
+    ['How long does delivery take?', 'No fixed delivery timeframe is published. Delivery fees and timing are confirmed with you before payment.'],
+    ['Can I return or exchange a product?', 'The returns policy is being finalised. Please contact support to confirm return or exchange details before ordering.'],
+    ['How can I contact InSecondz?', 'Use the WhatsApp contact link on the site for product or order questions. Support hours and response times are not published.']
+  ];
+  return section('about-faq-title', 'Frequently Asked Questions', { class: 'about-faq-section', eyebrow: 'Customer information' },
+    h('div', { class: 'about-faq-grid' }, faqs.map(([question, answer]) =>
+      h('details', { class: 'about-faq-item glass' },
+        h('summary', { text: question }),
+        h('div', { class: 'about-faq-answer' }, h('p', { text: answer }))))));
+}
+
+const CONTACT_ICON_PATHS = {
+  location: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/>',
+  email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  phone: '<path d="M6.5 3h3l1.5 4-2 2a15 15 0 0 0 6 6l2-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.2 2 2 0 0 1 6.5 3z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  whatsapp: '<path d="M20.2 11.6a8.2 8.2 0 0 1-12.1 7.2L4 20l1.2-3.8a8.2 8.2 0 1 1 15-4.6z"/><path d="M9 8.7c.2-.5.4-.5.7-.5h.5l.8 1.8-.7.8c.5 1 1.3 1.8 2.4 2.3l.7-.8 1.8.8v.5c0 .3-.1.6-.5.8-.4.2-1 .4-1.6.2-2.5-.7-4.6-2.8-5.3-5.3-.2-.3 0-.6.2-.6z"/>',
+  instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.8" r=".7" fill="currentColor" stroke="none"/>',
+  facebook: '<path d="M14 21v-8h3l.5-3H14V8c0-.9.4-1.5 1.6-1.5H18V3.7c-.4-.1-1.6-.2-2.9-.2-2.9 0-4.8 1.7-4.8 5V10H7v3h3.3v8z"/>',
+  tiktok: '<path d="M14 4v10.5a4.5 4.5 0 1 1-4-4.5"/><path d="M14 4c.5 2.5 2 4 5 4"/>',
+  x: '<path d="m4 4 16 16M20 4 4 20"/>',
+  youtube: '<rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>'
+};
+
+const contactIcon = (name) => svgIcon(CONTACT_ICON_PATHS[name], ' class="contact-svg"');
+const isConfiguredContactValue = (value) => typeof value === 'string' && value.trim() !== '' && !value.startsWith('ADD_');
+
+function contactInfoCard(title, icon, value, href, placeholder, external = false) {
+  return h('article', { class: 'contact-info-card' },
+    h('span', { class: 'contact-info-icon', html: contactIcon(icon) }),
+    h('div', { class: 'contact-info-copy' },
+      h('h3', { text: title }),
+      href
+        ? h('a', { class: 'contact-info-value', href, target: external ? '_blank' : null, rel: external ? 'noopener noreferrer' : null, text: value })
+        : h('p', { class: 'contact-info-value' + (placeholder ? ' is-placeholder' : ''), text: value || placeholder })));
+}
+
+function contactSocialButton(label, icon, href, setting) {
+  const className = 'contact-social-button contact-social-' + label.toLowerCase();
+  const contents = [
+    h('span', { class: 'contact-social-icon', html: contactIcon(icon) }),
+    h('span', { class: 'contact-social-copy' },
+      h('strong', { text: label }),
+      href ? null : h('small', { text: 'Not configured' }))
+  ];
+  return href
+    ? h('a', { class: className, href, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Open InSecondz on ' + label }, contents)
+    : h('span', { class: className + ' is-unconfigured', 'aria-disabled': 'true', title: 'Add ' + setting + ' in CONTACT_CONFIG in script.js' }, contents);
+}
+
+function socialProfileUrl(value) {
+  if (!isConfiguredContactValue(value)) return '';
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.href : '';
+  } catch (error) {
+    return '';
+  }
+}
+
+function aboutContactSection() {
+  const address = CONTACT_CONFIG.address.trim();
+  const email = CONTACT_CONFIG.email.trim();
+  const phone = CONTACT_CONFIG.phone.trim();
+  const addressReady = isConfiguredContactValue(address);
+  const emailReady = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const dialablePhone = phone.replace(/[^\d+]/g, '');
+  const phoneReady = /^\+?\d{7,15}$/.test(dialablePhone);
+  const whatsappNumber = CONTACT_CONFIG.whatsappNumber.replace(/\D/g, '');
+  const whatsappUrl = CONTACT_CONFIG.whatsappEnabled && /^\d{10,15}$/.test(whatsappNumber)
+    ? 'https://wa.me/' + whatsappNumber
+    : '';
+  const socials = [
+    ['WhatsApp', 'whatsapp', whatsappUrl, 'the international WhatsApp number'],
+    ['Instagram', 'instagram', socialProfileUrl(CONTACT_CONFIG.instagram), 'the Instagram profile URL'],
+    ['Facebook', 'facebook', socialProfileUrl(CONTACT_CONFIG.facebook), 'the Facebook profile URL'],
+    ['TikTok', 'tiktok', socialProfileUrl(CONTACT_CONFIG.tiktok), 'the TikTok profile URL'],
+    ['X', 'x', socialProfileUrl(CONTACT_CONFIG.x), 'the X profile URL'],
+    ['YouTube', 'youtube', socialProfileUrl(CONTACT_CONFIG.youtube), 'the YouTube profile URL']
+  ];
+  const hoursReady = isConfiguredContactValue(CONTACT_CONFIG.businessHours);
+
+  return h('section', { class: 'wrap section about-contact-section', id: 'contact-us', 'aria-labelledby': 'contact-section-title' },
+    h('div', { class: 'contact-panel glass' },
+      h('div', { class: 'contact-intro' },
+        h('p', { class: 'eyebrow', text: 'GET IN TOUCH' }),
+        h('h2', { id: 'contact-section-title', class: 'display', text: "Let's Connect." }),
+        h('p', { class: 'hero-text', text: "Have a question, need assistance or want to know more about our products? We'd love to hear from you. Connect with InSecondz through any of our contact channels." })),
+      h('div', { class: 'contact-info-grid' },
+          contactInfoCard('Company Address', 'location', addressReady ? address : '', addressReady ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address) : '', 'Add the company address in CONTACT_CONFIG in script.js', true),
+          contactInfoCard('Email Address', 'email', emailReady ? email : '', emailReady ? 'mailto:' + email : '', 'Add the official email in CONTACT_CONFIG in script.js'),
+          contactInfoCard('Contact Number', 'phone', phoneReady ? phone : '', phoneReady ? 'tel:' + dialablePhone : '', 'Add the official phone number in CONTACT_CONFIG in script.js'),
+          contactInfoCard('Business Hours', 'clock', hoursReady ? CONTACT_CONFIG.businessHours : '', '', hoursReady ? '' : 'Business hours have not been published.')),
+      h('div', { class: 'contact-social-area' },
+        h('h3', { class: 'display', text: 'Follow InSecondz' }),
+        h('div', { class: 'contact-social-grid' }, socials.map(([label, icon, href, setting]) => contactSocialButton(label, icon, href, setting))))));
+}
+
 function notFoundPage(main) {
   main.append(h('section', { class: 'wrap page-head' }, h('h1', { class: 'display', text: 'Page not found' }), h('p', { class: 'hero-text', text: 'That page does not exist.' }), btn('Back to home', '#/')));
   return 'Not found';
@@ -663,4 +841,4 @@ function renderAccount() {
     h('a', { class: 'btn-primary', 'data-wa': '', href: waLink('Hi ' + STORE_NAME + ', I need help with my order.'), target: '_blank', rel: 'noopener', text: 'Chat on WhatsApp' }));
 }
 
-const ROUTES = { '': homePage, sneakers: sneakersPage, kids: kidsPage, apple: applePage, samsung: samsungPage, accessories: accessoriesPage, product: productPage, search: searchPage, info: infoPage };
+const ROUTES = { '': homePage, sneakers: sneakersPage, kids: kidsPage, apple: applePage, samsung: samsungPage, accessories: accessoriesPage, about: aboutPage, product: productPage, search: searchPage, info: infoPage };

@@ -4,7 +4,21 @@
    ===================================================================== */
 
 /* ---------- SETTINGS: edit these first ---------- */
-const WHATSAPP_NUMBER = '27000000000'; // country code first, no + or spaces (e.g. 27821234567)
+/* Replace ADD_ values with verified details; set whatsappEnabled only after replacing the existing placeholder number. */
+const CONTACT_CONFIG = {
+  address: 'ADD_COMPANY_ADDRESS',
+  email: 'ADD_COMPANY_EMAIL',
+  phone: 'ADD_COMPANY_PHONE',
+  businessHours: '',
+  whatsappNumber: '27000000000',
+  whatsappEnabled: false,
+  instagram: 'ADD_INSTAGRAM_PROFILE_URL',
+  facebook: 'ADD_FACEBOOK_PROFILE_URL',
+  tiktok: 'ADD_TIKTOK_PROFILE_URL',
+  x: 'ADD_X_PROFILE_URL',
+  youtube: 'ADD_YOUTUBE_PROFILE_URL'
+};
+const WHATSAPP_NUMBER = CONTACT_CONFIG.whatsappNumber; // country code first, no + or spaces
 const STORE_NAME = 'InSecondz';
 
 /* While true, a small bar tells visitors that products and prices are sample data. Set to false when your real stock is in. */
@@ -16,7 +30,7 @@ const EFT = { bank: 'Your Bank', accountName: 'InSecondz', accountType: 'Busines
 
 /* Site photography. Leave a path empty ('') to show the built-in placeholder artwork. Example: heroHome: 'images/hero.jpg' */
 const SITE_IMAGES = {
-  heroHome: '', heroSneakers: '', heroKids: '', heroSamsung: '', heroApple: '',
+  heroHome: '', heroSneakers: 'images/marbled-cream-nike-shox.png', heroKids: '', heroSamsung: '', heroApple: 'images/iphone-glacial.png',
   catSneakers: '', catKids: '', catApple: '', catSamsung: '', catAccessories: ''
 };
 
